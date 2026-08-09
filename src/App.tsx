@@ -1,6 +1,4 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Source = {
   id: string;
@@ -26,7 +24,7 @@ type XeonData = {
   cached?: boolean;
 };
 
-const FALLBACK_KEY = "xeon-annual-last-valid-v2";
+const FALLBACK_KEY = "xeon-annual-last-valid-v3";
 
 function percent(value: number, digits = 2) {
   return new Intl.NumberFormat("it-IT", {
@@ -34,15 +32,6 @@ function percent(value: number, digits = 2) {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(value);
-}
-
-function dateIt(value: string) {
-  return new Intl.DateTimeFormat("it-IT", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "Europe/Rome",
-  }).format(new Date(`${value}T12:00:00Z`));
 }
 
 function timeIt(value: string) {
@@ -53,12 +42,12 @@ function timeIt(value: string) {
   }).format(new Date(value));
 }
 
-export default function Home() {
+export default function App() {
   const [data, setData] = useState<XeonData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(false);
     try {
@@ -74,9 +63,11 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   return (
     <main>
@@ -90,8 +81,10 @@ export default function Home() {
             <span className={`freshness ${data.cached ? "warn" : ""}`}>
               <i /> {data.cached ? "Ultimo dato salvato" : `Aggiornato ${timeIt(data.fetchedAt)}`}
             </span>
-          ) : <span className="freshness"><i /> Connessione…</span>}
-          <button className="icon-button" onClick={load} disabled={loading} aria-label="Aggiorna dati">
+          ) : (
+            <span className="freshness"><i /> Connessione…</span>
+          )}
+          <button className="icon-button" onClick={() => void load()} disabled={loading} aria-label="Aggiorna dati">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-14.9-4M4 4v5h5M4 13a8.1 8.1 0 0 0 14.9 4M20 20v-5h-5" /></svg>
           </button>
         </div>
@@ -124,15 +117,8 @@ export default function Home() {
               <article className="yield-card net card">
                 <div className="card-topline"><span>Equivalente annuo effettivo</span><span className="live-pill light"><i /> Netto stimato</span></div>
                 <strong className="yield-value">{percent(data.annualNet)}</strong>
-                <p>Dopo TER e aliquota fiscale effettiva del {percent(data.effectiveTaxRate, 2)}.</p>
+                <p>Quota white list {percent(data.whiteListShare)} · aliquota effettiva {percent(data.effectiveTaxRate)}.</p>
               </article>
-            </section>
-
-            <section className="tax-strip" aria-label="Dati usati nel calcolo">
-              <div><span>€STR</span><strong>{percent(data.estr / 100, 3)}</strong><small>rif. {dateIt(data.referenceDate)}</small></div>
-              <div><span>Quota white list</span><strong>{percent(data.whiteListShare, 2)}</strong><small>DWS · semestre vigente</small></div>
-              <div><span>Aliquota effettiva</span><strong>{percent(data.effectiveTaxRate, 2)}</strong><small>12,5% WL · 26% restante</small></div>
-              <div><span>Validità fiscale</span><strong>{dateIt(data.taxValidTo)}</strong><small>dal {dateIt(data.taxValidFrom)}</small></div>
             </section>
 
             <section className="sources-section">
@@ -155,7 +141,7 @@ export default function Home() {
           </>
         ) : (
           <section className="error-card card">
-            <span>Dato non disponibile</span><h2>Nessuna fonte risponde.</h2><p>Riprova tra qualche minuto.</p><button onClick={load}>Riprova ora</button>
+            <span>Dato non disponibile</span><h2>Nessuna fonte risponde.</h2><p>Riprova tra qualche minuto.</p><button onClick={() => void load()}>Riprova ora</button>
           </section>
         )}
 
