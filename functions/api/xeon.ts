@@ -152,17 +152,26 @@ export const onRequestGet: PagesFunction = async () => {
     return Response.json({ error: "No rate source available" }, { status: 503 });
   }
 
-  const currentTaxFallback: TaxData = {
-    share: 0.780798551482254,
-    validFrom: "2026-07-01",
-    validTo: "2026-12-31",
-    url: "https://etf.dws.com/download/asset/8be579fe-ad7d-497a-b256-5d9501823099",
-    fallback: true,
-  };
+  const taxFallbacks: TaxData[] = [
+    {
+      share: 0.780798551482254,
+      validFrom: "2026-07-01",
+      validTo: "2026-12-31",
+      url: "https://etf.dws.com/download/asset/8be579fe-ad7d-497a-b256-5d9501823099",
+      fallback: true,
+    },
+    {
+      share: 0.7128662824436813,
+      validFrom: "2027-01-01",
+      validTo: "2027-06-30",
+      url: "https://etf.dws.com/download/asset/591aba38-233d-4e41-a3ce-7c82770ce259",
+      fallback: true,
+    },
+  ];
   const today = isoDate(new Date());
   const tax = taxSettled.status === "fulfilled"
     ? taxSettled.value
-    : today <= currentTaxFallback.validTo ? currentTaxFallback : null;
+    : taxFallbacks.find((item) => today >= item.validFrom && today <= item.validTo) ?? null;
 
   if (!tax) {
     return Response.json({ error: "No current tax data" }, { status: 503 });
